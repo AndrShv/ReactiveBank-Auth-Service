@@ -67,20 +67,20 @@ public class RabbitMqConfig {
     // --- Exchanges ---
     @Bean
     public TopicExchange calendarEventExchange() {
-        return new TopicExchange("calendar.event.exchange", true, false);
+        return new TopicExchange("auth.exchange", true, false);
     }
 
     // --- Queues ---
     @Bean
     public Queue calendarEventQueue() {
-        return new Queue("calendar.event.cally.mobile.queue", true);
+        return new Queue("auth.queue", true);
     }
 
 
     // --- Bindings ---
     @Bean
     public Binding bindingCalendarEvent(Queue calendarEventQueue, TopicExchange calendarEventExchange) {
-        return BindingBuilder.bind(calendarEventQueue).to(calendarEventExchange).with("calendar.event.#");
+        return BindingBuilder.bind(calendarEventQueue).to(calendarEventExchange).with("auth.#");
     }
 
 
