@@ -9,5 +9,6 @@ public class AuthApplication {
         SpringApplication.run(AuthApplication.class, args);
         //docker exec -it reactive-bank-auth-service-mysql mysql -u root -p
         //ngrok start --all
+        //https://chatgpt.com/codex/cloud/settings/analytics?utm_source=chatgpt.com#usage использование codex в %
     }
 }
