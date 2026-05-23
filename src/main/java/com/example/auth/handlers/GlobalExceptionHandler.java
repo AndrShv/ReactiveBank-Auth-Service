@@ -1,6 +1,5 @@
 package com.example.auth.handlers;
 
-import com.example.project.services.VoiceService.VoiceLimitExceededException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,11 +19,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(VoiceLimitExceededException.class)
-    public ResponseEntity<ErrorResponse> handleVoiceLimit(VoiceLimitExceededException ex) {
-        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                .body(ErrorResponse.of(429, ex.getMessage(), "VOICE_LIMIT_EXCEEDED"));
-    }
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException ex) {
