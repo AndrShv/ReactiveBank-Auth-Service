@@ -1,7 +1,7 @@
 package com.example.auth.configs;
 
 
-import com.example.project.filter.JwtFilter;
+import com.example.auth.filter.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
