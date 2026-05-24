@@ -11,9 +11,12 @@ import com.example.auth.enums.SubscriptionPlan;
 import com.example.auth.exceptions.UserAlreadyExistsException;
 import com.example.auth.exceptions.UserNotFoundByIDException;
 import com.example.auth.mappers.UserMapper;
+import com.example.auth.metrics.AuthMetricsService;
+import com.example.auth.metrics.PerformanceMetricsService;
 import com.example.auth.repository.UserRepository;
 import com.example.auth.services.custom.CustomUserDetails;
 import com.example.auth.util.JwtUtil;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -58,11 +61,23 @@ class AuthServiceImplTest {
     @Mock
     private Authentication authentication;
 
+    @Mock
+    private AuthMetricsService metrics;
+
     private AuthServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new AuthServiceImpl(userRepository, passwordEncoder, jwtUtil, userMapper, authenticationManager);
+        PerformanceMetricsService performanceMetrics = new PerformanceMetricsService(new SimpleMeterRegistry());
+        service = new AuthServiceImpl(
+                userRepository,
+                passwordEncoder,
+                jwtUtil,
+                userMapper,
+                authenticationManager,
+                metrics,
+                performanceMetrics
+        );
     }
 
     @Test
@@ -102,6 +117,7 @@ class AuthServiceImplTest {
         assertThat(userToSave.getSubscriptionPlan()).isEqualTo(SubscriptionPlan.FREE);
         assertThat(userToSave.getActive()).isTrue();
         assertThat(result).isSameAs(expected);
+        verify(metrics).incrementRegister();
     }
 
     @Test
@@ -147,6 +163,7 @@ class AuthServiceImplTest {
 
         assertThat(result).isSameAs(expected);
         verify(authenticationManager).authenticate(any());
+        verify(metrics).incrementLoginSuccess();
     }
 
     @Test
@@ -158,6 +175,7 @@ class AuthServiceImplTest {
                 .hasMessage("Пользователь не найден: missing@example.com");
 
         verify(authenticationManager, never()).authenticate(any());
+        verify(metrics).incrementLoginFailed();
     }
 
     @Test
@@ -172,6 +190,7 @@ class AuthServiceImplTest {
                 .hasMessage("Пользователь зарегистрирован через OAuth2, войдите через Google");
 
         verify(authenticationManager, never()).authenticate(any());
+        verify(metrics).incrementLoginFailed();
     }
 
     @Test

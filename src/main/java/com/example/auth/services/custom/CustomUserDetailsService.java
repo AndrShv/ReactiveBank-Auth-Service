@@ -25,7 +25,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         Optional<User> userOpt = userRepository.findByEmailIgnoreCase(normalized);
         if (userOpt.isEmpty()) {
-            userOpt = userRepository.findByUsernameIgnoreCase(normalized);
+            userOpt = userRepository.findByNameIgnoreCase(normalized);
         }
 
         User user = userOpt.orElseThrow(() ->

@@ -1,8 +1,11 @@
 package com.example.auth.configs;
 
 
+import com.example.auth.metrics.RabbitMetricsService;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessagePostProcessor;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.config.SimpleRabbitListenerContainerFactory;
@@ -58,10 +61,19 @@ public class RabbitMqConfig {
 
 
     @Bean
-    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory) {
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory, RabbitMetricsService rabbitMetricsService) {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
         template.setMessageConverter(jsonMessageConverter());
+        template.setBeforePublishPostProcessors(new MetricsMessagePostProcessor(rabbitMetricsService));
         return template;
+    }
+
+    private record MetricsMessagePostProcessor(RabbitMetricsService rabbitMetricsService) implements MessagePostProcessor {
+        @Override
+        public Message postProcessMessage(Message message) {
+            rabbitMetricsService.increment();
+            return message;
+        }
     }
 
     // --- Exchanges ---

@@ -13,6 +13,7 @@ import com.example.auth.interfaces.GetMe;
 import com.example.auth.interfaces.GetSubscriptionInfo;
 import com.example.auth.interfaces.Login;
 import com.example.auth.interfaces.Register;
+import com.example.auth.metrics.ApiMetricsService;
 import com.example.auth.services.custom.CustomOidcUser;
 import com.example.auth.services.custom.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,11 +54,14 @@ class AuthRestControllerTest {
     @Mock
     private Authentication authentication;
 
+    @Mock
+    private ApiMetricsService apiMetrics;
+
     private AuthRestController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new AuthRestController(register, login, getMe, generateTokenForOAuth2, getSubscriptionInfo);
+        controller = new AuthRestController(register, login, getMe, generateTokenForOAuth2, getSubscriptionInfo, apiMetrics);
     }
 
     @Test
@@ -75,6 +79,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).registerRequest();
     }
 
     @Test
@@ -87,6 +92,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).loginRequest();
     }
 
     @Test
@@ -95,6 +101,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(response.getBody()).isNull();
+        verify(apiMetrics).meRequest();
     }
 
     @Test
@@ -109,6 +116,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).meRequest();
     }
 
     @Test
@@ -123,6 +131,7 @@ class AuthRestControllerTest {
         ResponseEntity<AuthInfoDTO> response = controller.me(authentication);
 
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).meRequest();
     }
 
     @Test
@@ -138,6 +147,7 @@ class AuthRestControllerTest {
         ResponseEntity<AuthInfoDTO> response = controller.me(authentication);
 
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).meRequest();
     }
 
     @Test
@@ -157,6 +167,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).subscriptionRequest();
     }
 
     @Test
@@ -172,6 +183,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+        verify(apiMetrics).subscriptionRequest();
     }
 
     @Test
@@ -180,6 +192,7 @@ class AuthRestControllerTest {
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(response.getBody()).isNull();
+        verify(apiMetrics).subscriptionRequest();
     }
 
     @Test

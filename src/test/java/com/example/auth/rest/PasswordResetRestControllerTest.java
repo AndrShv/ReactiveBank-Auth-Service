@@ -4,6 +4,7 @@ import com.example.auth.dto.ForgotPasswordDTO;
 import com.example.auth.dto.ResetPasswordDTO;
 import com.example.auth.interfaces.ResetPassword;
 import com.example.auth.interfaces.SendResetToken;
+import com.example.auth.metrics.ApiMetricsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,11 +25,14 @@ class PasswordResetRestControllerTest {
     @Mock
     private ResetPassword resetPassword;
 
+    @Mock
+    private ApiMetricsService apiMetrics;
+
     private PasswordResetRestController controller;
 
     @BeforeEach
     void setUp() {
-        controller = new PasswordResetRestController(sendResetToken, resetPassword);
+        controller = new PasswordResetRestController(sendResetToken, resetPassword, apiMetrics);
     }
 
     @Test
@@ -40,6 +44,7 @@ class PasswordResetRestControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isEqualTo("Код для сброса пароля отправлен на email");
         verify(sendResetToken).sendResetToken("ivan@example.com");
+        verify(apiMetrics).passwordResetRequest();
     }
 
     @Test
@@ -51,5 +56,6 @@ class PasswordResetRestControllerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isEqualTo("Пароль успешно изменён");
         verify(resetPassword).resetPassword("123456", "newPassword123");
+        verify(apiMetrics).passwordResetConfirmRequest();
     }
 }

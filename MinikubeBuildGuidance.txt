@@ -15,7 +15,7 @@ kubectl apply -f k8s/db/
 kubectl apply -f k8s/log/prometheus/
 kubectl apply -f k8s/log/grafana/
 kubectl apply -f k8s/service/
-kubectl apply -f -R k8s/
+kubectl apply -R -f k8s/
 
 # Проверяем, что все поды запустились
 kubectl get pods
