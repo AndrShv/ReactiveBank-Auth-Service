@@ -1,6 +1,7 @@
 package com.example.auth.util;
 
 import com.example.auth.enums.Role;
+import com.example.auth.metrics.JwtMetricsService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -17,11 +18,17 @@ import java.util.stream.Collectors;
 @Component
 public class JwtUtil {
 
+    private final JwtMetricsService jwtMetricsService;
+
     @Value("${jwt.secret}")
     private String secret;
 
     @Value("${jwt.expirationMs}")
     private long jwtExpirationMs;
+
+    public JwtUtil(JwtMetricsService jwtMetricsService) {
+        this.jwtMetricsService = jwtMetricsService;
+    }
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
@@ -32,7 +39,7 @@ public class JwtUtil {
                 .map(Enum::name)
                 .collect(Collectors.toList());
 
-        return Jwts.builder()
+        String token = Jwts.builder()
                 .setSubject(email)
                 .claim("userId", userId.toString())
                 .claim("authorities", authorities)
@@ -40,13 +47,17 @@ public class JwtUtil {
                 .setExpiration(new Date(System.currentTimeMillis() + jwtExpirationMs))
                 .signWith(getSigningKey())
                 .compact();
+        jwtMetricsService.incrementGenerated();
+        return token;
     }
 
     public boolean validateToken(String token) {
         try {
             getClaims(token);
+            jwtMetricsService.incrementValidated();
             return true;
         } catch (Exception e) {
+            jwtMetricsService.incrementInvalid();
             System.out.println("JWT validation error: " + e.getMessage());
             return false;
         }
