@@ -24,6 +24,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
 import java.util.UUID;
@@ -153,37 +154,32 @@ class AuthRestControllerTest {
     @Test
     void subscriptionUsesAuthenticatedCustomUserDetails() {
         UUID userId = UUID.randomUUID();
-        User user = user(userId);
+
         SubscriptionInfoDTO expected = SubscriptionInfoDTO.builder()
                 .subscriptionPlan(SubscriptionPlan.PRO)
                 .active(true)
                 .build();
 
         when(authentication.isAuthenticated()).thenReturn(true);
-        when(authentication.getPrincipal()).thenReturn(new CustomUserDetails(user));
+        when(authentication.getName()).thenReturn(userId.toString());
+
         when(getSubscriptionInfo.getSubscriptionInfo(userId)).thenReturn(expected);
 
-        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(authentication);
+        ResponseEntity<SubscriptionInfoDTO> response =
+                controller.getSubscription(authentication);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
+
         verify(apiMetrics).subscriptionRequest();
     }
 
     @Test
-    void subscriptionUsesRequestParamWhenAuthenticationMissing() {
-        UUID userId = UUID.randomUUID();
-        SubscriptionInfoDTO expected = SubscriptionInfoDTO.builder()
-                .subscriptionPlan(SubscriptionPlan.FREE)
-                .active(true)
-                .build();
-        when(getSubscriptionInfo.getSubscriptionInfo(userId)).thenReturn(expected);
+    void subscriptionReturnsUnauthorizedWithoutAuthentication() {
+        ResponseEntity<SubscriptionInfoDTO> response =
+                controller.getSubscription(null);
 
-        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(null);
-
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).isSameAs(expected);
-        verify(apiMetrics).subscriptionRequest();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
