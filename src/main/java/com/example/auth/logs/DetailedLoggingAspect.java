@@ -9,11 +9,8 @@ import org.aspectj.lang.reflect.MethodSignature;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.lang.reflect.Method;
-import java.util.Collection;
-import java.util.Map;
 
 @Aspect
 @Component
@@ -23,10 +20,10 @@ public class DetailedLoggingAspect {
     private static final ThreadLocal<Integer> callDepth = ThreadLocal.withInitial(() -> 0);
 
     // ------------------------- POINTCUTS -------------------------
-    @Pointcut("execution(public * com.example.project.service..*(..))")
+    @Pointcut("execution(public * com.example.auth.service..*(..))")
     public void serviceLayer() {}
 
-    @Pointcut("execution(public * com.example.project.controller..*(..)) || execution(public * com.example.project.rest..*(..))")
+    @Pointcut("execution(public * com.example.auth.controller..*(..)) || execution(public * com.example.auth.rest..*(..))")
     public void controllerLayer() {}
 
     @Pointcut("serviceLayer() || controllerLayer()")
@@ -80,11 +77,6 @@ public class DetailedLoggingAspect {
 
                 if (arg == null) {
                     log.info("{}│   • {} = null", indent, paramName);
-                } else if (arg instanceof byte[]) {
-                    log.info("{}│   • {} = byte[{}] (скрыто)", indent, paramName, ((byte[]) arg).length);
-                } else if (arg instanceof MultipartFile file) {
-                    log.info("{}│   • {} = MultipartFile: {} ({} bytes)",
-                            indent, paramName, file.getOriginalFilename(), file.getSize());
                 } else if (isSensitiveData(paramName, arg)) {
                     log.info("{}│   • {} = [PROTECTED]", indent, paramName);
                 } else if (isSimpleType(arg)) {
@@ -103,12 +95,7 @@ public class DetailedLoggingAspect {
         log.info("{}│ ✓ УСПЕШНО: {}.{}", indent, className, methodName);
 
         if (result != null) {
-            if (result instanceof byte[]) {
-                log.info("{}│ Результат: byte[{}] (скрыто)", indent, ((byte[]) result).length);
-            } else if (result instanceof MultipartFile file) {
-                log.info("{}│ Результат: MultipartFile: {} ({} bytes)",
-                        indent, file.getOriginalFilename(), file.getSize());
-            } else if (isSensitiveData("result", result)) {
+            if (isSensitiveData("result", result)) {
                 log.info("{}│ Результат: {} [PROTECTED]", indent, result.getClass().getSimpleName());
             } else if (isSimpleType(result)) {
                 log.info("{}│ Результат: {}", indent, result);
@@ -140,9 +127,6 @@ public class DetailedLoggingAspect {
 
     private boolean isSensitiveData(String name, Object value) {
         if (value == null) return false;
-        if (value instanceof byte[]) return false;
-        if (value instanceof MultipartFile) return false;
-
         String lowerName = name.toLowerCase();
         String valueStr = value.toString().toLowerCase();
 
@@ -159,22 +143,5 @@ public class DetailedLoggingAspect {
                 || obj instanceof Boolean
                 || obj instanceof Character
                 || obj.getClass().isPrimitive();
-    }
-    private void logValue(String indent, String paramName, Object arg) {
-        if (arg == null) {
-            log.info("{}│   • {} = null", indent, paramName);
-        } else if (arg instanceof byte[]) {
-            log.info("{}│   • {} = byte[{}] (скрыто)", indent, paramName, ((byte[]) arg).length);
-        } else if (arg instanceof Collection<?> collection) {
-            log.info("{}│   • {} = {} элементов (скрыто)", indent, paramName, collection.size());
-        } else if (arg instanceof Map<?, ?> map) {
-            log.info("{}│   • {} = {} элементов (скрыто)", indent, paramName, map.size());
-        } else if (isSensitiveData(paramName, arg)) {
-            log.info("{}│   • {} = [PROTECTED]", indent, paramName);
-        } else if (isSimpleType(arg)) {
-            log.info("{}│   • {} = {}", indent, paramName, arg);
-        } else {
-            log.info("{}│   • {} = {} {}", indent, paramName, arg.getClass().getSimpleName(), arg);
-        }
     }
 }

@@ -1,7 +1,7 @@
 package com.example.auth.configs;
 
 
-import com.example.project.filter.JwtFilter;
+import com.example.auth.filter.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -41,10 +41,9 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/api/chat/**",
             "/api/subscription/**",
-            "/api/chat-message/**",
-            "/api/feedback/**",
-            "/api/events/**",
-            "/api/ai/**"
+            "/api/password/reset/request",
+            "/api/password/reset/confirm",
+            "/api/email/send-code"
     };
 
     @Bean
