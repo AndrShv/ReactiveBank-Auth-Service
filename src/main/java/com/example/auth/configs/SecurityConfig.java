@@ -41,10 +41,9 @@ public class SecurityConfig {
             "/v3/api-docs/**",
             "/api/chat/**",
             "/api/subscription/**",
-            "/api/chat-message/**",
-            "/api/feedback/**",
-            "/api/events/**",
-            "/api/ai/**"
+            "/api/password/reset/request",
+            "/api/password/reset/confirm",
+            "/api/email/send-code"
     };
 
     @Bean

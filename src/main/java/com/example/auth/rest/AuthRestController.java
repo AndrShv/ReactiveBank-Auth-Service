@@ -65,22 +65,24 @@ public class AuthRestController {
     }
 
     @GetMapping("/subscription")
-    public ResponseEntity<SubscriptionInfoDTO> getSubscription(
-            Authentication authentication,
-            @RequestParam(required = false) UUID userId
-    ) {
+    public ResponseEntity<SubscriptionInfoDTO> getSubscription(Authentication authentication) {
+
         apiMetrics.subscriptionRequest();
 
-        if (authentication != null && authentication.isAuthenticated()) {
-            Object principal = authentication.getPrincipal();
-            if (principal instanceof CustomUserDetails user) {
-                return ResponseEntity.ok(getSubscriptionInfo.getSubscriptionInfo(user.getId()));
-            }
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return ResponseEntity.status(401).build();
         }
-        if (userId != null) {
-            return ResponseEntity.ok(getSubscriptionInfo.getSubscriptionInfo(userId));
+
+        try {
+            UUID userId = UUID.fromString(authentication.getName());
+
+            return ResponseEntity.ok(
+                    getSubscriptionInfo.getSubscriptionInfo(userId)
+            );
+
+        } catch (Exception e) {
+            return ResponseEntity.status(401).build();
         }
-        return ResponseEntity.status(401).build();
     }
     
 }

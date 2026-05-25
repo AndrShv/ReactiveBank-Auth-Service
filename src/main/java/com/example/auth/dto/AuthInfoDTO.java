@@ -22,8 +22,5 @@ public class AuthInfoDTO {
     private Role role;
     private SubscriptionPlan subscriptionPlan;
     private Boolean active;
-    private String avatarUrl;
-    private Integer voiceRequestsToday;
-    private Boolean canUseVoice;
     private LocalDateTime createdAt;
 }

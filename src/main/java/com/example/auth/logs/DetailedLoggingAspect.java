@@ -1,162 +1,147 @@
 package com.example.auth.logs;
 
-import lombok.extern.slf4j.Slf4j;
+import org.aspectj.lang.JoinPoint;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Collection;
-import java.util.Map;
+import java.lang.reflect.Method;
 
-@Slf4j
 @Aspect
 @Component
 public class DetailedLoggingAspect {
 
-    private static final ThreadLocal<Integer> DEPTH =
-            ThreadLocal.withInitial(() -> 0);
+    private static final Logger log = LoggerFactory.getLogger(DetailedLoggingAspect.class);
+    private static final ThreadLocal<Integer> callDepth = ThreadLocal.withInitial(() -> 0);
 
-    @Pointcut("""
-        execution(public * com.example.auth.service..*(..))
-        || execution(public * com.example.auth.controller..*(..))
-        || execution(public * com.example.auth.rest..*(..))
-    """)
-    public void applicationLayer() {}
+    // ------------------------- POINTCUTS -------------------------
+    @Pointcut("execution(public * com.example.auth.service..*(..))")
+    public void serviceLayer() {}
 
-    @Around("applicationLayer()")
-    public Object logExecution(ProceedingJoinPoint joinPoint)
-            throws Throwable {
+    @Pointcut("execution(public * com.example.auth.controller..*(..)) || execution(public * com.example.auth.rest..*(..))")
+    public void controllerLayer() {}
 
-        int depth = DEPTH.get();
-        DEPTH.set(depth + 1);
+    @Pointcut("serviceLayer() || controllerLayer()")
+    public void applicationLayers() {}
 
+    // ------------------------- ADVICE -------------------------
+    @Around("applicationLayers()")
+    public Object logMethodExecution(ProceedingJoinPoint joinPoint) throws Throwable {
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Method method = signature.getMethod();
+        String className = joinPoint.getTarget().getClass().getSimpleName();
+        String methodName = method.getName();
+
+        int depth = callDepth.get();
+        callDepth.set(depth + 1);
         String indent = "  ".repeat(depth);
 
-        String className =
-                joinPoint.getTarget().getClass().getSimpleName();
-
-        String methodName =
-                joinPoint.getSignature().getName();
-
-        long start = System.currentTimeMillis();
-
-        log.info(
-                "{}→ {}.{}()",
-                indent,
-                className,
-                methodName
-        );
-
-        if (log.isDebugEnabled()) {
-            logArguments(joinPoint, indent);
-        }
+        long startTime = System.currentTimeMillis();
+        Object result = null;
 
         try {
-            Object result = joinPoint.proceed();
-
-            long executionTime =
-                    System.currentTimeMillis() - start;
-
-            log.info(
-                    "{}← {}.{}() [{} ms]",
-                    indent,
-                    className,
-                    methodName,
-                    executionTime
-            );
-
-            if (log.isDebugEnabled()) {
-                log.debug(
-                        "{}Result: {}",
-                        indent,
-                        sanitize(result)
-                );
-            }
-
+            logMethodEntry(joinPoint, indent, className, methodName);
+            result = joinPoint.proceed();
+            long executionTime = System.currentTimeMillis() - startTime;
+            logMethodSuccess(result, indent, className, methodName, executionTime);
             return result;
 
-        } catch (Exception e) {
-
-            long executionTime =
-                    System.currentTimeMillis() - start;
-
-            log.error(
-                    "{}✗ {}.{}() failed after {} ms: {}",
-                    indent,
-                    className,
-                    methodName,
-                    executionTime,
-                    e.getMessage()
-            );
-
+        } catch (Throwable e) {
+            long executionTime = System.currentTimeMillis() - startTime;
+            logMethodError(e, indent, className, methodName, executionTime);
             throw e;
 
         } finally {
-            DEPTH.set(depth);
+            logMethodExit(indent, className, methodName);
+            callDepth.set(depth);
         }
     }
 
-    private void logArguments(
-            ProceedingJoinPoint joinPoint,
-            String indent
-    ) {
-        MethodSignature signature =
-                (MethodSignature) joinPoint.getSignature();
-
-        String[] paramNames =
-                signature.getParameterNames();
+    private void logMethodEntry(JoinPoint joinPoint, String indent, String className, String methodName) {
+        log.info("{}┌──▶ ВХОД: {}.{}", indent, className, methodName);
 
         Object[] args = joinPoint.getArgs();
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        String[] paramNames = signature.getParameterNames();
 
-        for (int i = 0; i < args.length; i++) {
+        if (args != null && args.length > 0) {
+            log.info("{}│ Параметры:", indent);
+            for (int i = 0; i < args.length; i++) {
+                String paramName = (paramNames != null && i < paramNames.length) ? paramNames[i] : "arg" + i;
+                Object arg = args[i];
 
-            String name =
-                    paramNames != null
-                            ? paramNames[i]
-                            : "arg" + i;
-
-            log.debug(
-                    "{}arg {} = {}",
-                    indent,
-                    name,
-                    sanitize(args[i])
-            );
+                if (arg == null) {
+                    log.info("{}│   • {} = null", indent, paramName);
+                } else if (isSensitiveData(paramName, arg)) {
+                    log.info("{}│   • {} = [PROTECTED]", indent, paramName);
+                } else if (isSimpleType(arg)) {
+                    log.info("{}│   • {} = {}", indent, paramName, arg);
+                } else {
+                    log.info("{}│   • {} = {} {}", indent, paramName, arg.getClass().getSimpleName(), arg);
+                }
+            }
+        } else {
+            log.info("{}│ Параметры: нет", indent);
         }
     }
 
-    private Object sanitize(Object obj) {
+    private void logMethodSuccess(Object result, String indent, String className,
+                                  String methodName, long executionTime) {
+        log.info("{}│ ✓ УСПЕШНО: {}.{}", indent, className, methodName);
 
-        if (obj == null) {
-            return null;
+        if (result != null) {
+            if (isSensitiveData("result", result)) {
+                log.info("{}│ Результат: {} [PROTECTED]", indent, result.getClass().getSimpleName());
+            } else if (isSimpleType(result)) {
+                log.info("{}│ Результат: {}", indent, result);
+            } else {
+                log.info("{}│ Результат: {} {}", indent, result.getClass().getSimpleName(), result);
+            }
+        } else {
+            log.info("{}│ Результат: void/null", indent);
         }
 
-        String value =
-                obj.toString().toLowerCase();
+        log.info("{}│ ⏱ Время: {} мс", indent, executionTime);
 
-        if (value.contains("password")
-                || value.contains("token")
-                || value.contains("secret")) {
-            return "[PROTECTED]";
+        if (executionTime > 1000) {
+            log.warn("{}│ ⚠ ВНИМАНИЕ: медленное выполнение!", indent);
         }
+    }
 
-        if (obj instanceof Collection<?> collection) {
-            return "Collection(size=" + collection.size() + ")";
-        }
+    private void logMethodError(Throwable e, String indent, String className,
+                                String methodName, long executionTime) {
+        log.error("{}│ ✗ ОШИБКА: {}.{}", indent, className, methodName);
+        log.error("{}│ Исключение: {}", indent, e.getClass().getSimpleName());
+        log.error("{}│ Сообщение: {}", indent, e.getMessage());
+        log.error("{}│ ⏱ Время до ошибки: {} мс", indent, executionTime);
+    }
 
-        if (obj instanceof Map<?, ?> map) {
-            return "Map(size=" + map.size() + ")";
-        }
+    private void logMethodExit(String indent, String className, String methodName) {
+        log.info("{}└──▶ ВЫХОД: {}.{}", indent, className, methodName);
+    }
 
-        if (obj instanceof MultipartFile file) {
-            return "MultipartFile(" +
-                    file.getOriginalFilename() +
-                    ")";
-        }
+    private boolean isSensitiveData(String name, Object value) {
+        if (value == null) return false;
+        String lowerName = name.toLowerCase();
+        String valueStr = value.toString().toLowerCase();
 
-        return obj;
+        return lowerName.contains("password")
+                || lowerName.contains("token")
+                || lowerName.contains("secret")
+                || valueStr.contains("password")
+                || valueStr.contains("token");
+    }
+
+    private boolean isSimpleType(Object obj) {
+        return obj instanceof String
+                || obj instanceof Number
+                || obj instanceof Boolean
+                || obj instanceof Character
+                || obj.getClass().isPrimitive();
     }
 }

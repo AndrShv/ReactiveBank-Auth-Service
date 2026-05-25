@@ -163,7 +163,7 @@ class AuthRestControllerTest {
         when(authentication.getPrincipal()).thenReturn(new CustomUserDetails(user));
         when(getSubscriptionInfo.getSubscriptionInfo(userId)).thenReturn(expected);
 
-        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(authentication, null);
+        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(authentication);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
@@ -179,7 +179,7 @@ class AuthRestControllerTest {
                 .build();
         when(getSubscriptionInfo.getSubscriptionInfo(userId)).thenReturn(expected);
 
-        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(null, userId);
+        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(response.getBody()).isSameAs(expected);
@@ -188,7 +188,7 @@ class AuthRestControllerTest {
 
     @Test
     void subscriptionReturnsUnauthorizedWithoutAuthenticationOrUserId() {
-        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(null, null);
+        ResponseEntity<SubscriptionInfoDTO> response = controller.getSubscription(null);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
         assertThat(response.getBody()).isNull();
